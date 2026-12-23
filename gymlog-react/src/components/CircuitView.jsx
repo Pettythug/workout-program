@@ -6,6 +6,7 @@ import { safeReadLocalJSON } from '../utils/safeStorage';
 import { useGymAPI } from '../hooks/useGymAPI';
 import CircuitCard from './CircuitCard';
 import WarmUpCard from './WarmUpCard';
+import StartWorkoutBanner from './StartWorkoutBanner';
 import SessionStatsModal from './SessionStatsModal';
 import SettingsModal from './SettingsModal';
 import HelpDrawer from './HelpDrawer';
@@ -611,6 +612,8 @@ export default function CircuitView() {
                                         <div className="value" style={{ fontSize: 18, fontWeight: 600, color: 'var(--accent)', fontFamily: 'var(--mono)' }}>1</div>
                                     </div>
                                 </div>
+
+                                <StartWorkoutBanner />
 
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#111', padding: 12, borderRadius: 12, border: '1px solid var(--border)' }}>
                                     <div>
