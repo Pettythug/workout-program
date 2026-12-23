@@ -11,6 +11,25 @@ const DEFAULT_MODALITIES = [
     { name: 'Dynamic Stretches', tip: "World's greatest stretch, leg swings, arm circles, thoracic rotations, and deep bodyweight squats." }
 ];
 
+const ACTION_BUTTON_STYLE = {
+    fontWeight: 'bold',
+    padding: '12px 6px',
+    borderRadius: '8px',
+    border: 'none',
+    cursor: 'pointer',
+    fontSize: 13,
+    letterSpacing: 1,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    textAlign: 'center',
+    whiteSpace: 'normal',
+    width: '100%',
+    minWidth: 0,
+    boxSizing: 'border-box',
+    gap: 6
+};
+
 export default function WarmUpCard({ onAdvance }) {
     const { 
         warmUpStatus, 
@@ -92,6 +111,9 @@ export default function WarmUpCard({ onAdvance }) {
     };
 
     const handleDone = () => {
+        if (!sessionStartTime && startSession) {
+            startSession();
+        }
         completeWarmUp(selectedWarmUp);
         if (onAdvance) {
             onAdvance();
@@ -115,7 +137,9 @@ export default function WarmUpCard({ onAdvance }) {
             borderRadius: 12,
             padding: 16,
             marginBottom: 16,
-            boxShadow: '0 4px 20px rgba(249, 115, 22, 0.08)'
+            boxShadow: '0 4px 20px rgba(249, 115, 22, 0.08)',
+            width: '100%',
+            boxSizing: 'border-box'
         }}>
             {/* Header */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
@@ -148,6 +172,65 @@ export default function WarmUpCard({ onAdvance }) {
                 Prime nervous system &amp; elevate heart rate before loading.
             </div>
 
+            {/* Top Start / Active Session Area */}
+            {!sessionStartTime && (
+                <button
+                    type="button"
+                    className="btn-accent"
+                    onClick={() => {
+                        if (startSession) startSession();
+                    }}
+                    style={{
+                        ...ACTION_BUTTON_STYLE,
+                        background: 'var(--accent)',
+                        color: '#000',
+                        padding: '12px 10px',
+                        marginBottom: 14
+                    }}
+                >
+                    ▶ START WORKOUT
+                </button>
+            )}
+
+            {sessionStartTime && warmUpStatus === 'pending' && (
+                <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    padding: '8px 12px',
+                    background: 'rgba(249, 115, 22, 0.09)',
+                    border: '1px solid rgba(249, 115, 22, 0.35)',
+                    borderRadius: 8,
+                    marginBottom: 14,
+                    fontSize: 12
+                }}>
+                    <span style={{ color: 'var(--accent)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                        <span>⏱ Workout Started • Active Warm-Up</span>
+                    </span>
+                    <button
+                        type="button"
+                        className="btn-ghost"
+                        onClick={() => {
+                            if (endSession) endSession();
+                        }}
+                        style={{ 
+                            padding: '4px 8px', 
+                            fontSize: 10, 
+                            border: '1px solid var(--border)', 
+                            color: 'var(--muted)',
+                            cursor: 'pointer',
+                            flexShrink: 0,
+                            boxSizing: 'border-box'
+                        }}
+                    >
+                        Reset
+                    </button>
+                </div>
+            )}
+
             {/* Modality Selector */}
             <div style={{ marginBottom: 12 }}>
                 <div style={{ 
@@ -167,6 +250,8 @@ export default function WarmUpCard({ onAdvance }) {
                         onChange={handleSelectChange}
                         style={{
                             width: '100%',
+                            minWidth: 0,
+                            boxSizing: 'border-box',
                             background: '#0c0c0c',
                             border: '1px solid var(--border)',
                             color: 'var(--text, #fff)',
@@ -219,7 +304,9 @@ export default function WarmUpCard({ onAdvance }) {
                         padding: 10,
                         borderRadius: 8,
                         marginBottom: 12,
-                        flexWrap: 'wrap'
+                        flexWrap: 'wrap',
+                        width: '100%',
+                        boxSizing: 'border-box'
                     }}
                 >
                     <input
@@ -230,6 +317,8 @@ export default function WarmUpCard({ onAdvance }) {
                         autoFocus
                         style={{
                             flex: '1 1 180px',
+                            minWidth: 0,
+                            boxSizing: 'border-box',
                             background: '#000',
                             border: '1px solid var(--border)',
                             color: '#fff',
@@ -327,6 +416,9 @@ export default function WarmUpCard({ onAdvance }) {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
+                    gap: 8,
+                    width: '100%',
+                    boxSizing: 'border-box',
                     padding: '8px 12px',
                     background: warmUpStatus === 'completed' ? 'rgba(34, 197, 94, 0.09)' : 'rgba(239, 68, 68, 0.09)',
                     border: `1px solid ${warmUpStatus === 'completed' ? 'rgba(34, 197, 94, 0.35)' : 'rgba(239, 68, 68, 0.35)'}`,
@@ -334,7 +426,7 @@ export default function WarmUpCard({ onAdvance }) {
                     marginBottom: 14,
                     fontSize: 12
                 }}>
-                    <span style={{ color: warmUpStatus === 'completed' ? 'var(--success)' : '#ef4444', fontWeight: 600 }}>
+                    <span style={{ color: warmUpStatus === 'completed' ? 'var(--success)' : '#ef4444', fontWeight: 600, minWidth: 0 }}>
                         {warmUpStatus === 'completed' 
                             ? `✓ Marked as Completed: ${selectedWarmUp}` 
                             : `⏭️ Marked as Skipped`}
@@ -343,49 +435,14 @@ export default function WarmUpCard({ onAdvance }) {
                         type="button"
                         className="btn-ghost"
                         onClick={resetWarmUp}
-                        style={{ padding: '4px 8px', fontSize: 10, border: '1px solid var(--border)', color: 'var(--muted)' }}
+                        style={{ padding: '4px 8px', fontSize: 10, border: '1px solid var(--border)', color: 'var(--muted)', flexShrink: 0, boxSizing: 'border-box' }}
                     >
                         RESET
                     </button>
                 </div>
             )}
 
-            {/* Active Warm-Up Status Banner */}
-            {sessionStartTime && warmUpStatus === 'pending' && (
-                <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 12px',
-                    background: 'rgba(249, 115, 22, 0.09)',
-                    border: '1px solid rgba(249, 115, 22, 0.35)',
-                    borderRadius: 8,
-                    marginBottom: 14,
-                    fontSize: 12
-                }}>
-                    <span style={{ color: 'var(--accent)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span>⏱ Workout Started • Active Warm-Up</span>
-                    </span>
-                    <button
-                        type="button"
-                        className="btn-ghost"
-                        onClick={() => {
-                            if (endSession) endSession();
-                        }}
-                        style={{ 
-                            padding: '4px 8px', 
-                            fontSize: 10, 
-                            border: '1px solid var(--border)', 
-                            color: 'var(--muted)',
-                            cursor: 'pointer' 
-                        }}
-                    >
-                        Reset
-                    </button>
-                </div>
-            )}
-
-            {/* Action Buttons: Left: Orange START/DONE, Right: Red SKIP */}
+            {/* Action Buttons: Left: Orange WARM-UP DONE, Right: Red SKIP */}
             <div style={{ 
                 display: 'grid', 
                 gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', 
@@ -393,88 +450,26 @@ export default function WarmUpCard({ onAdvance }) {
                 width: '100%',
                 boxSizing: 'border-box'
             }}>
-                {!sessionStartTime ? (
-                    <button
-                        type="button"
-                        className="btn-accent"
-                        onClick={() => {
-                            if (startSession) startSession();
-                        }}
-                        style={{
-                            background: 'var(--accent)',
-                            color: '#000',
-                            fontWeight: 'bold',
-                            padding: '12px 6px',
-                            borderRadius: '8px',
-                            border: 'none',
-                            cursor: 'pointer',
-                            fontSize: 13,
-                            letterSpacing: 1,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            textAlign: 'center',
-                            whiteSpace: 'normal',
-                            width: '100%',
-                            minWidth: 0,
-                            boxSizing: 'border-box',
-                            gap: 6
-                        }}
-                    >
-                        ▶ START WORKOUT
-                    </button>
-                ) : (
-                    <button
-                        type="button"
-                        className="btn-accent"
-                        onClick={handleDone}
-                        style={{
-                            background: 'var(--accent)',
-                            color: '#000',
-                            fontWeight: 'bold',
-                            padding: '12px 6px',
-                            borderRadius: '8px',
-                            border: 'none',
-                            cursor: 'pointer',
-                            fontSize: 13,
-                            letterSpacing: 1,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            textAlign: 'center',
-                            whiteSpace: 'normal',
-                            width: '100%',
-                            minWidth: 0,
-                            boxSizing: 'border-box',
-                            gap: 6
-                        }}
-                    >
-                        ✓ WARM-UP DONE
-                    </button>
-                )}
+                <button
+                    type="button"
+                    className="btn-accent"
+                    onClick={handleDone}
+                    style={{
+                        ...ACTION_BUTTON_STYLE,
+                        background: 'var(--accent)',
+                        color: '#000'
+                    }}
+                >
+                    ✓ WARM-UP DONE
+                </button>
                 <button
                     type="button"
                     className="btn-danger"
                     onClick={handleSkip}
                     style={{
+                        ...ACTION_BUTTON_STYLE,
                         background: '#ef4444',
-                        color: '#fff',
-                        fontWeight: 'bold',
-                        padding: '12px 6px',
-                        borderRadius: '8px',
-                        border: 'none',
-                        cursor: 'pointer',
-                        fontSize: 13,
-                        letterSpacing: 1,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        textAlign: 'center',
-                        whiteSpace: 'normal',
-                        width: '100%',
-                        minWidth: 0,
-                        boxSizing: 'border-box',
-                        gap: 6
+                        color: '#fff'
                     }}
                 >
                     SKIP
@@ -489,6 +484,10 @@ export default function WarmUpCard({ onAdvance }) {
                     onClick={onAdvance}
                     style={{
                         width: '100%',
+                        minWidth: 0,
+                        boxSizing: 'border-box',
+                        whiteSpace: 'normal',
+                        textAlign: 'center',
                         padding: '10px',
                         fontSize: 11,
                         border: '1px solid var(--border)',
