@@ -1,5 +1,5 @@
 /* eslint-disable */
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
 import { safeReadLocalJSON } from '../utils/safeStorage';
@@ -47,6 +47,7 @@ export default function CircuitView() {
     const [isStatsOpen, setIsStatsOpen] = useState(false);
     const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
     const [viewingWarmUp, setViewingWarmUp] = useState(false);
+    const [selectedExerciseIndex, setSelectedExerciseIndex] = useState(null);
 
     const [isWorkoutComplete, setIsWorkoutComplete] = useState(() => {
         return localStorage.getItem('gymlog_circuit_complete') === 'true';
@@ -119,6 +120,21 @@ export default function CircuitView() {
         });
     };
 
+    const isCircuitExerciseCompleteOrSkipped = useCallback((ex) => {
+        if (!ex) return true;
+        const s = completedMap[ex.name];
+        const status = typeof s === 'string' ? s : s?.status;
+        return status === 'done' || status === 'skipped';
+    }, [completedMap]);
+
+    useEffect(() => {
+        if (selectedExerciseIndex === null) return;
+        const isOutOfBounds = selectedExerciseIndex < 0 || selectedExerciseIndex >= circuit.length;
+        if (isOutOfBounds || isCircuitExerciseCompleteOrSkipped(circuit[selectedExerciseIndex])) {
+            setSelectedExerciseIndex(null);
+        }
+    }, [selectedExerciseIndex, circuit, isCircuitExerciseCompleteOrSkipped]);
+
     const machines = useMemo(() => {
         return (exercises || []).filter(ex => ex.isCircuit);
     }, [exercises]);
@@ -137,6 +153,7 @@ export default function CircuitView() {
         localStorage.setItem('gymlog_circuit_complete', 'false');
         localStorage.removeItem('gymlog_circuit_last_summary');
         setCompletedSummary(null);
+        setSelectedExerciseIndex(null);
         setViewingWarmUp(false);
         if (!sessionStartTime) {
             startSession();
@@ -173,6 +190,7 @@ export default function CircuitView() {
         localStorage.setItem('gymlog_circuit_complete', 'false');
         localStorage.removeItem('gymlog_circuit_last_summary');
         setCompletedSummary(null);
+        setSelectedExerciseIndex(null);
         setViewingWarmUp(false);
         if (!sessionStartTime) {
             startSession();
@@ -192,6 +210,7 @@ export default function CircuitView() {
         localStorage.setItem('gymlog_circuit_complete', 'false');
         localStorage.removeItem('gymlog_circuit_last_summary');
         setCompletedSummary(null);
+        setSelectedExerciseIndex(null);
         setViewingWarmUp(false);
         if (!sessionStartTime) {
             startSession();
@@ -239,6 +258,7 @@ export default function CircuitView() {
             setCompletedSummary(null);
             resetSessionTime();
             resetWarmUp();
+            setSelectedExerciseIndex(null);
             setViewingWarmUp(false);
         }
     };
@@ -268,6 +288,7 @@ export default function CircuitView() {
         setCompletedSummary(null);
         resetSessionTime();
         resetWarmUp();
+        setSelectedExerciseIndex(null);
         setViewingWarmUp(false);
         setView('planner');
     };
@@ -342,6 +363,7 @@ export default function CircuitView() {
         delete newCompletedMap[exName];
         updateCircuitState(newCircuit, newCompletedMap);
         updateExerciseInLocalState(exName, { isCircuit: false });
+        setSelectedExerciseIndex(null);
     };
 
     const handleLogSet = async (ex, logs) => {
@@ -585,16 +607,19 @@ export default function CircuitView() {
             {view === 'tracker' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                     {(() => {
-                        const showWarmUp = viewingWarmUp || (warmUpStatus === 'pending');
-
-                        let activeIdx = 0;
-                        while (activeIdx < circuit.length) {
-                            const ex = circuit[activeIdx];
-                            const s = completedMap[ex.name];
-                            const status = typeof s === 'string' ? s : s?.status;
-                            if (status !== 'done' && status !== 'skipped') break;
-                            activeIdx++;
+                        let defaultActiveIdx = 0;
+                        while (defaultActiveIdx < circuit.length) {
+                            if (!isCircuitExerciseCompleteOrSkipped(circuit[defaultActiveIdx])) break;
+                            defaultActiveIdx++;
                         }
+
+                        const hasValidSelection =
+                            selectedExerciseIndex !== null &&
+                            selectedExerciseIndex >= 0 &&
+                            selectedExerciseIndex < circuit.length &&
+                            !isCircuitExerciseCompleteOrSkipped(circuit[selectedExerciseIndex]);
+                        const activeIdx = hasValidSelection ? selectedExerciseIndex : defaultActiveIdx;
+                        const showWarmUp = viewingWarmUp || (warmUpStatus === 'pending' && !hasValidSelection);
 
                         return (
                             <>
@@ -775,15 +800,18 @@ export default function CircuitView() {
                             display: 'flex', 
                             justifyContent: 'space-between', 
                             alignItems: 'center', 
+                            gap: 8,
+                            boxSizing: 'border-box',
                             cursor: 'pointer',
                             opacity: warmUpStatus === 'completed' || warmUpStatus === 'skipped' ? 0.7 : 1 
                         }}
                         onClick={() => {
+                            setSelectedExerciseIndex(null);
                             setViewingWarmUp(true);
                             setView('tracker');
                         }}
                     >
-                        <div>
+                        <div style={{ minWidth: 0 }}>
                             <div style={{ fontSize: 14, fontWeight: 'bold', color: 'var(--accent)' }}>
                                 🔥 Pre-Workout Warm-Up
                             </div>
@@ -793,7 +821,7 @@ export default function CircuitView() {
                                 </div>
                             )}
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                             <div style={{ 
                                 fontSize: 11, 
                                 fontWeight: 'bold', 
@@ -808,6 +836,7 @@ export default function CircuitView() {
                                     onClick={(e) => { 
                                         e.stopPropagation(); 
                                         resetWarmUp();
+                                        setSelectedExerciseIndex(null);
                                         setViewingWarmUp(true);
                                         setView('tracker'); 
                                     }}
@@ -826,30 +855,62 @@ export default function CircuitView() {
                         return (
                             <div 
                                 key={idx} 
-                                style={{ padding: 12, background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center', opacity: isCompletedOrSkipped ? 0.6 : 1, cursor: 'pointer' }}
+                                style={{ 
+                                    padding: 12, 
+                                    background: 'var(--surface)', 
+                                    border: '1px solid var(--border)', 
+                                    borderRadius: 8, 
+                                    display: 'flex', 
+                                    justifyContent: 'space-between', 
+                                    alignItems: 'center', 
+                                    gap: 8,
+                                    boxSizing: 'border-box',
+                                    opacity: isCompletedOrSkipped ? 0.6 : 1, 
+                                    cursor: 'pointer' 
+                                }}
                                 onClick={() => {
+                                    if (!isCompletedOrSkipped) {
+                                        setSelectedExerciseIndex(idx);
+                                    }
                                     setViewingWarmUp(false);
                                     setView('tracker');
                                 }}
                             >
-                                <div style={{ fontSize: 14, fontWeight: 'bold' }}>{idx + 1}. {ex.name}</div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                    <div style={{ fontSize: 11, color: status === 'done' ? 'var(--success)' : status === 'skipped' ? 'var(--skip)' : 'var(--muted)', fontWeight: 'bold' }}>
-                                        {status === 'done' ? 'DONE' : status === 'skipped' ? 'SKIPPED' : 'PENDING'}
-                                    </div>
-                                    {isCompletedOrSkipped && (
-                                        <button 
-                                            className="btn-ghost" 
-                                            style={{ padding: '4px 10px', fontSize: 10, border: '1px solid var(--border)', color: 'white' }}
-                                            onClick={(e) => { 
-                                                e.stopPropagation();
-                                                handleUndo(ex.name); 
-                                                setViewingWarmUp(false);
-                                                setView('tracker'); 
-                                            }}
-                                        >
-                                            UNDO
-                                        </button>
+                                <div style={{ minWidth: 0, fontSize: 14, fontWeight: 'bold', overflowWrap: 'anywhere' }}>{idx + 1}. {ex.name}</div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                                    {isCompletedOrSkipped ? (
+                                        <>
+                                            <div style={{ fontSize: 11, color: status === 'done' ? 'var(--success)' : 'var(--skip)', fontWeight: 'bold' }}>
+                                                {status === 'done' ? 'DONE' : 'SKIPPED'}
+                                            </div>
+                                            <button 
+                                                className="btn-ghost" 
+                                                style={{ padding: '4px 10px', fontSize: 10, border: '1px solid var(--border)', color: 'white' }}
+                                                onClick={(e) => { 
+                                                    e.stopPropagation();
+                                                    handleUndo(ex.name); 
+                                                    setSelectedExerciseIndex(idx);
+                                                    setViewingWarmUp(false);
+                                                    setView('tracker'); 
+                                                }}
+                                            >
+                                                UNDO
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <span style={{
+                                            border: '1px solid var(--accent)',
+                                            color: 'var(--accent)',
+                                            background: 'rgba(249, 115, 22, 0.1)',
+                                            padding: '2px 8px',
+                                            borderRadius: 4,
+                                            fontSize: 10,
+                                            fontWeight: 700,
+                                            fontFamily: 'var(--mono)',
+                                            whiteSpace: 'nowrap'
+                                        }}>
+                                            JUMP &rarr;
+                                        </span>
                                     )}
                                 </div>
                             </div>
