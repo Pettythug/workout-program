@@ -39,8 +39,7 @@ export default function WarmUpCard({ onAdvance }) {
         skipWarmUp, 
         resetWarmUp,
         sessionStartTime,
-        startSession,
-        endSession
+        startSession
     } = useAppContext();
 
     const [customList, setCustomList] = useState(() => {
@@ -171,65 +170,6 @@ export default function WarmUpCard({ onAdvance }) {
             <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 16, lineHeight: 1.4 }}>
                 Prime nervous system &amp; elevate heart rate before loading.
             </div>
-
-            {/* Top Start / Active Session Area */}
-            {!sessionStartTime && (
-                <button
-                    type="button"
-                    className="btn-accent"
-                    onClick={() => {
-                        if (startSession) startSession();
-                    }}
-                    style={{
-                        ...ACTION_BUTTON_STYLE,
-                        background: 'var(--accent)',
-                        color: '#000',
-                        padding: '12px 10px',
-                        marginBottom: 14
-                    }}
-                >
-                    ▶ START WORKOUT
-                </button>
-            )}
-
-            {sessionStartTime && warmUpStatus === 'pending' && (
-                <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 8,
-                    width: '100%',
-                    boxSizing: 'border-box',
-                    padding: '8px 12px',
-                    background: 'rgba(249, 115, 22, 0.09)',
-                    border: '1px solid rgba(249, 115, 22, 0.35)',
-                    borderRadius: 8,
-                    marginBottom: 14,
-                    fontSize: 12
-                }}>
-                    <span style={{ color: 'var(--accent)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-                        <span>⏱ Workout Started • Active Warm-Up</span>
-                    </span>
-                    <button
-                        type="button"
-                        className="btn-ghost"
-                        onClick={() => {
-                            if (endSession) endSession();
-                        }}
-                        style={{ 
-                            padding: '4px 8px', 
-                            fontSize: 10, 
-                            border: '1px solid var(--border)', 
-                            color: 'var(--muted)',
-                            cursor: 'pointer',
-                            flexShrink: 0,
-                            boxSizing: 'border-box'
-                        }}
-                    >
-                        Reset
-                    </button>
-                </div>
-            )}
 
             {/* Modality Selector */}
             <div style={{ marginBottom: 12 }}>
