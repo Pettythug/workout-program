@@ -1,4 +1,5 @@
 import { useAppContext } from '../context/AppContext';
+import { formatBestValue } from '../utils/exerciseVariations';
 
 export function useTargetLock(ex, personKey, overrideDay) {
     const { workoutDay } = useAppContext();
@@ -25,7 +26,7 @@ export function useTargetLock(ex, personKey, overrideDay) {
             const b = ex.best[personKey][r.key];
             const repsNum = parseInt(String(b.reps || '').replace(/[^0-9]/g, ''), 10) || 0;
             if (repsNum > 0) {
-                bestValue = ex.timed ? `${b.reps}` : `${b.reps}x${b.weight}`;
+                bestValue = formatBestValue(b, ex.timed);
             }
         }
         return {
