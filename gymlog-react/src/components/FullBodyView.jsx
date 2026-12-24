@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useAppContext, resolveAccessoryItem } from '../context/AppContext';
 import { matchesLocation } from '../utils/locationHelper';
 import ExerciseCard from './ExerciseCard';
@@ -27,6 +27,7 @@ export default function FullBodyView() {
     const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
     const [view, setView] = useState('tracker'); // 'tracker' | 'full-list'
     const [viewingWarmUp, setViewingWarmUp] = useState(false);
+    const [selectedExerciseIndex, setSelectedExerciseIndex] = useState(null);
     const [isWorkoutComplete, setIsWorkoutComplete] = useState(() => {
         return localStorage.getItem('gymlog_fullBody_complete') === 'true';
     });
@@ -185,10 +186,20 @@ export default function FullBodyView() {
         startRestTimer(parseInt(timerMode, 10));
     };
 
-    const isGroupCompleteOrSkipped = (group) => {
+    const isGroupCompleteOrSkipped = useCallback((group) => {
+        if (!group) return true;
         const vars = Object.values(group.variations || {});
         return vars.some(v => exerciseStatus[v.name] === 'done' || exerciseStatus[v.name] === 'skipped');
-    };
+    }, [exerciseStatus]);
+
+    useEffect(() => {
+        if (selectedExerciseIndex === null) return;
+        const isOutOfBounds = selectedExerciseIndex < 0 || selectedExerciseIndex >= plannedExercises.length;
+        if (isOutOfBounds || isGroupCompleteOrSkipped(plannedExercises[selectedExerciseIndex])) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setSelectedExerciseIndex(null);
+        }
+    }, [selectedExerciseIndex, plannedExercises, isGroupCompleteOrSkipped]);
 
     const prevDoneCountRef = React.useRef(0);
 
@@ -270,6 +281,7 @@ export default function FullBodyView() {
         setCompletedSummary(null);
         resetSessionTime();
         resetWarmUp();
+        setSelectedExerciseIndex(null);
         setViewingWarmUp(false);
         setView('tracker');
 
@@ -282,6 +294,14 @@ export default function FullBodyView() {
         undoWorkoutSession('fullBody', { currentDay: fullBodyWorkoutDay });
         setCompletedSummary(null);
         setIsWorkoutComplete(false);
+    };
+
+    const handleStartWorkout = () => {
+        setSelectedExerciseIndex(null);
+        if (warmUpStatus === 'pending') {
+            setViewingWarmUp(true);
+        }
+        setView('tracker');
     };
 
 
@@ -395,14 +415,20 @@ export default function FullBodyView() {
                     );
                 }
 
-                const showWarmUp = viewingWarmUp || (warmUpStatus === 'pending');
-
-                let activeIdx = 0;
-                while (activeIdx < plannedExercises.length) {
-                    const group = plannedExercises[activeIdx];
+                let defaultActiveIdx = 0;
+                while (defaultActiveIdx < plannedExercises.length) {
+                    const group = plannedExercises[defaultActiveIdx];
                     if (!isGroupCompleteOrSkipped(group)) break;
-                    activeIdx++;
+                    defaultActiveIdx++;
                 }
+
+                const hasValidSelection =
+                    selectedExerciseIndex !== null &&
+                    selectedExerciseIndex >= 0 &&
+                    selectedExerciseIndex < plannedExercises.length &&
+                    !isGroupCompleteOrSkipped(plannedExercises[selectedExerciseIndex]);
+                const activeIdx = hasValidSelection ? selectedExerciseIndex : defaultActiveIdx;
+                const showWarmUp = viewingWarmUp || (warmUpStatus === 'pending' && !hasValidSelection);
 
                 if (!showWarmUp && activeIdx >= plannedExercises.length) {
                     return (
@@ -465,7 +491,7 @@ export default function FullBodyView() {
                             </div>
                         </div>
 
-                        <StartWorkoutBanner />
+                        <StartWorkoutBanner onStart={handleStartWorkout} />
 
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#111', padding: 12, borderRadius: 12, border: '1px solid var(--border)' }}>
                             <div>
@@ -551,15 +577,18 @@ export default function FullBodyView() {
                             display: 'flex', 
                             justifyContent: 'space-between', 
                             alignItems: 'center', 
+                            gap: 8,
+                            boxSizing: 'border-box',
                             cursor: 'pointer',
                             opacity: warmUpStatus === 'completed' || warmUpStatus === 'skipped' ? 0.7 : 1 
                         }}
                         onClick={() => {
+                            setSelectedExerciseIndex(null);
                             setViewingWarmUp(true);
                             setView('tracker');
                         }}
                     >
-                        <div>
+                        <div style={{ minWidth: 0 }}>
                             <div style={{ fontSize: 14, fontWeight: 'bold', color: 'var(--accent)' }}>
                                 🔥 Pre-Workout Warm-Up
                             </div>
@@ -569,7 +598,7 @@ export default function FullBodyView() {
                                 </div>
                             )}
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                             <div style={{ 
                                 fontSize: 11, 
                                 fontWeight: 'bold', 
@@ -591,6 +620,7 @@ export default function FullBodyView() {
                                         if (allPending) {
                                             resetSessionTime();
                                         }
+                                        setSelectedExerciseIndex(null);
                                         setViewingWarmUp(true);
                                         setView('tracker'); 
                                     }}
@@ -607,6 +637,7 @@ export default function FullBodyView() {
                         const variations = Object.values(group.variations || {});
                         const isDone = variations.some(v => exerciseStatus[v.name] === 'done');
                         const isSkipped = variations.some(v => exerciseStatus[v.name] === 'skipped');
+                        const isDoneOrSkipped = isDone || isSkipped;
                         
                         return (
                             <div 
@@ -619,35 +650,60 @@ export default function FullBodyView() {
                                     display: 'flex', 
                                     justifyContent: 'space-between', 
                                     alignItems: 'center', 
+                                    gap: 8,
+                                    boxSizing: 'border-box',
                                     cursor: 'pointer',
-                                    opacity: isDone || isSkipped ? 0.6 : 1 
+                                    opacity: isDoneOrSkipped ? 0.6 : 1 
                                 }}
                                 onClick={() => {
+                                    if (!isDoneOrSkipped) {
+                                        setSelectedExerciseIndex(idx);
+                                    }
                                     setViewingWarmUp(false);
                                     setView('tracker');
                                 }}
                             >
-                                <div>
-                                    <div style={{ fontSize: 14, fontWeight: 'bold' }}>{idx + 1}. {displayName}</div>
+                                <div style={{ minWidth: 0 }}>
+                                    <div style={{ fontSize: 14, fontWeight: 'bold', overflowWrap: 'anywhere' }}>{idx + 1}. {displayName}</div>
                                     <div style={{ fontSize: 10, color: 'var(--accent)', fontFamily: 'var(--mono)', textTransform: 'uppercase' }}>{group.category}</div>
                                 </div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                    <div style={{ fontSize: 11, color: isDone ? 'var(--success)' : isSkipped ? 'var(--skip)' : 'var(--muted)', fontWeight: 'bold' }}>
-                                        {isDone ? 'DONE' : isSkipped ? 'SKIPPED' : 'PENDING'}
-                                    </div>
-                                    {(isDone || isSkipped) && (
-                                        <button 
-                                            className="btn-ghost" 
-                                            style={{ padding: '4px 10px', fontSize: 10, border: '1px solid var(--border)', color: 'white' }}
-                                            onClick={(e) => { 
-                                                e.stopPropagation();
-                                                resetExerciseStatus(displayName);
-                                                setViewingWarmUp(false);
-                                                setView('tracker'); 
-                                            }}
-                                        >
-                                            UNDO
-                                        </button>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                                    {isDoneOrSkipped ? (
+                                        <>
+                                            <div style={{ fontSize: 11, color: isDone ? 'var(--success)' : 'var(--skip)', fontWeight: 'bold' }}>
+                                                {isDone ? 'DONE' : 'SKIPPED'}
+                                            </div>
+                                            <button 
+                                                className="btn-ghost" 
+                                                style={{ padding: '4px 10px', fontSize: 10, border: '1px solid var(--border)', color: 'white' }}
+                                                onClick={(e) => { 
+                                                    e.stopPropagation();
+                                                    const namesToReset = variations.length > 0
+                                                        ? [...new Set(variations.map(v => v?.name).filter(Boolean))]
+                                                        : [displayName];
+                                                    namesToReset.forEach(name => resetExerciseStatus(name));
+                                                    setSelectedExerciseIndex(idx);
+                                                    setViewingWarmUp(false);
+                                                    setView('tracker'); 
+                                                }}
+                                            >
+                                                UNDO
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <span style={{
+                                            border: '1px solid var(--accent)',
+                                            color: 'var(--accent)',
+                                            background: 'rgba(249, 115, 22, 0.1)',
+                                            padding: '2px 8px',
+                                            borderRadius: 4,
+                                            fontSize: 10,
+                                            fontWeight: 700,
+                                            fontFamily: 'var(--mono)',
+                                            whiteSpace: 'nowrap'
+                                        }}>
+                                            JUMP &rarr;
+                                        </span>
                                     )}
                                 </div>
                             </div>
