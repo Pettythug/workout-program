@@ -300,6 +300,14 @@ export default function CircuitView() {
         setView('tracker');
     };
 
+    const handleStartWorkout = () => {
+        setSelectedExerciseIndex(null);
+        if (warmUpStatus === 'pending') {
+            setViewingWarmUp(true);
+        }
+        setView('tracker');
+    };
+
     const handleSwap = async (index, targetEx, isNew) => {
         let finalTargetEx = targetEx;
         if (isNew) {
@@ -638,7 +646,7 @@ export default function CircuitView() {
                                     </div>
                                 </div>
 
-                                <StartWorkoutBanner />
+                                <StartWorkoutBanner onStart={handleStartWorkout} />
 
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#111', padding: 12, borderRadius: 12, border: '1px solid var(--border)' }}>
                                     <div>

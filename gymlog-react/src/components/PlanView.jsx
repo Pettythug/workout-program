@@ -295,6 +295,14 @@ export default function PlanView() {
         setIsWorkoutComplete(false);
     };
 
+    const handleStartWorkout = () => {
+        setSelectedExerciseIndex(null);
+        if (warmUpStatus === 'pending') {
+            setViewingWarmUp(true);
+        }
+        setView('tracker');
+    };
+
 
     if (loading) {
         return (
@@ -483,7 +491,7 @@ export default function PlanView() {
                             </div>
                         </div>
 
-                        <StartWorkoutBanner />
+                        <StartWorkoutBanner onStart={handleStartWorkout} />
 
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#111', padding: 12, borderRadius: 12, border: '1px solid var(--border)' }}>
                             <div>

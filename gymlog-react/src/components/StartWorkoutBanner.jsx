@@ -5,7 +5,7 @@ import { useAppContext } from '../context/AppContext';
  * Rendered above the Active Exercise bar in tracker views so the session timer
  * can be started or reset without scrolling into the Warm-Up card.
  */
-export default function StartWorkoutBanner() {
+export default function StartWorkoutBanner({ onStart }) {
     const { sessionStartTime, startSession, endSession } = useAppContext();
 
     if (!sessionStartTime) {
@@ -15,6 +15,7 @@ export default function StartWorkoutBanner() {
                 className="btn-accent"
                 onClick={() => {
                     if (startSession) startSession();
+                    if (onStart) onStart();
                 }}
                 style={{
                     width: '100%',
