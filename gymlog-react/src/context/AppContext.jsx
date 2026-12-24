@@ -2087,10 +2087,7 @@ export function AppProvider({ children }) {
                 if (input.duration !== undefined && input.duration !== null && String(input.duration).trim() !== "") {
                     const dur = parseInt(input.duration, 10);
                     if (!isNaN(dur)) {
-                        const isZero = dur === 0;
-                        const assignedRange = isZero
-                            ? getDayTargetRange(activeTargetDay)
-                            : "r13_plus";
+                        const assignedRange = getDayTargetRange(activeTargetDay);
                         entries.push({
                             date: new Date().toLocaleString('en-US'),
                             person: key,

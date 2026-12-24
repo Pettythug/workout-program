@@ -4,7 +4,7 @@ import { useAppContext } from '../context/AppContext';
 import { useGymAPI } from '../hooks/useGymAPI';
 import { useTargetLock } from '../hooks/useTargetLock';
 import { matchesLocation } from '../utils/locationHelper';
-import { buildVariationNames, extractBaseName, INITIAL_VARIATION_OPTIONS } from '../utils/exerciseVariations';
+import { buildVariationNames, extractBaseName, formatBestValue, INITIAL_VARIATION_OPTIONS, matchesRepRange } from '../utils/exerciseVariations';
 import ImageModal from './ImageModal';
 import VariationGeneratorPanel from './VariationGeneratorPanel';
 
@@ -26,27 +26,6 @@ const formatLogDate = (dateStr) => {
     } catch (e) {
         return dateStr;
     }
-};
-
-const matchesRepRange = (h, filter) => {
-    if (!filter || filter === 'ALL') return true;
-    const rStr = String(h?.range || '').trim().toLowerCase();
-    const reps = parseInt(String(h?.reps ?? '').replace(/[^0-9]/g, ''), 10);
-    const hasValidReps = !isNaN(reps) && String(h?.reps ?? '').trim() !== '';
-
-    if (filter === '1-3') {
-        return rStr === 'r1_3' || rStr === '1-3' || (hasValidReps && reps >= 1 && reps <= 3);
-    }
-    if (filter === '4-7') {
-        return rStr === 'r4_7' || rStr === '4-7' || (hasValidReps && reps >= 4 && reps <= 7);
-    }
-    if (filter === '8-12') {
-        return rStr === 'r8_12' || rStr === '8-12' || (hasValidReps && reps >= 8 && reps <= 12);
-    }
-    if (filter === '13+') {
-        return rStr === 'r13_plus' || rStr === '13+' || rStr === '13_plus' || rStr === 'r15_20' || (hasValidReps && reps >= 13);
-    }
-    return false;
 };
 
 const BandAndNotesInput = ({ personKey, input, updateLogInput }) => (
@@ -705,7 +684,7 @@ export default function ExerciseCard({ group, onLogSet, isOpen: propIsOpen, defa
         });
         if (validKeys.length === 0) return "No data";
         const b = bestObj[validKeys[0]];
-        return ex.timed ? `${b.reps}s` : `${b.reps}x${b.weight}`;
+        return formatBestValue(b, ex.timed);
     };
 
     const executeSwap = async (swapPayload) => {

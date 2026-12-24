@@ -222,3 +222,58 @@ export function calculateBestForExercise(exercise) {
 
     return byPerson;
 }
+
+const EXPLICIT_REP_RANGE_MAP = {
+    r1_3: '1-3',
+    '1-3': '1-3',
+    '1_3': '1-3',
+    r4_7: '4-7',
+    '4-7': '4-7',
+    '4_7': '4-7',
+    r8_12: '8-12',
+    '8-12': '8-12',
+    '8_12': '8-12',
+    r13_plus: '13+',
+    '13+': '13+',
+    '13_plus': '13+',
+    '13': '13+',
+    r15_20: '13+'
+};
+
+/**
+ * Formats a personal best record for display in target lock and exercise cards.
+ * Timed exercises show weight only when positive numeric weight is present.
+ */
+export function formatBestValue(bestEntry, isTimed) {
+    if (!bestEntry) return '';
+    if (isTimed) {
+        const weightStr = String(bestEntry.weight ?? '').trim();
+        const weightNum = parseFloat(weightStr.replace(/[^0-9.]/g, '')) || 0;
+        return weightNum > 0 ? `${bestEntry.reps}s x ${weightStr}` : `${bestEntry.reps}s`;
+    }
+    return `${bestEntry.reps}x${bestEntry.weight}`;
+}
+
+/**
+ * Matches a history entry against a UI rep-range filter pill.
+ * Entries with an explicit range match strictly by range so timed holds
+ * logged on lower-rep days are not pulled into 13+ by duration >= 13.
+ */
+export function matchesRepRange(entry, filter) {
+    if (!filter || filter === 'ALL') return true;
+    const rStr = String(entry?.range || '').trim().toLowerCase();
+    const explicitFilter = EXPLICIT_REP_RANGE_MAP[rStr];
+    if (explicitFilter) {
+        return explicitFilter === filter;
+    }
+
+    const reps = parseInt(String(entry?.reps ?? '').replace(/[^0-9]/g, ''), 10);
+    const hasValidReps = !isNaN(reps) && String(entry?.reps ?? '').trim() !== '';
+    if (!hasValidReps) return false;
+
+    if (filter === '1-3') return reps >= 1 && reps <= 3;
+    if (filter === '4-7') return reps >= 4 && reps <= 7;
+    if (filter === '8-12') return reps >= 8 && reps <= 12;
+    if (filter === '13+') return reps >= 13;
+    return false;
+}
